@@ -32,10 +32,11 @@ dialogpt-chatbot/
 - **Google Gemini:** [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → set `GEMINI_API_KEY`
 
 ## Option 1: Always-On Free Web Demo (Render)
-1. Push/connect this repo on [render.com](https://render.com) → **New Web Service (Free)**.
+This repo includes a ready-to-use [`render.yaml`](./render.yaml) Blueprint:
+1. Push/connect this repo on [render.com](https://render.com) → **New → Blueprint** (or **New Web Service (Free)**).
 2. **Build Command:** `pip install -r requirements.txt`
 3. **Start Command:** `python app.py`
-4. Add env var: `GROQ_API_KEY` (and/or `GEMINI_API_KEY`). Render provides `PORT` automatically.
+4. Add env var: `GROQ_API_KEY` (and/or `GEMINI_API_KEY`). Render provides `PORT` automatically and pins `PYTHON_VERSION=3.11.11`.
 
 ## Option 2: Instant Free Demo (Google Colab)
 1. Click the **Open In Colab** badge above.
