@@ -2,12 +2,12 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sirshivansh/dialogpt-chatbot/blob/main/dialogpt_chatbot_colab.ipynb)
 
-A fast, lightweight multi-turn AI chatbot powered by **free-tier Groq (`llama-3.3-70b-versatile`)** or **Google Gemini (`gemini-2.0-flash`)** APIs with a clean **Gradio** web UI.
+A fast, lightweight multi-turn AI chatbot powered by **free-tier Groq (`openai/gpt-oss-120b`)** or **Google Gemini (`gemini-2.0-flash`)** APIs with a clean **Gradio** web UI.
 
 > _Originally built with local `DialoGPT-small`, upgraded to modern instruction-tuned LLMs via lightweight `httpx` REST calls — zero PyTorch download, dramatically better answers, runs anywhere for free._
 
 ## Features
-- **Dual free-tier LLM providers** — switch between **Groq (Llama 3.3 70B)** and **Google Gemini (2.0 Flash)** right in the UI.
+- **Dual free-tier LLM providers** — switch between **Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`)** and **Google Gemini (`gemini-2.0-flash`)** right in the UI.
 - **Ultra-lightweight** — only `gradio` and `httpx` required (installs in seconds, no GPU or 500 MB model weights).
 - **Per-session multi-turn chat** — clean `type="messages"` Gradio history, assistant mode presets (*General Assistant*, *Coding Tutor*, *Concise Explainer*), custom system prompt, and temperature control.
 - **BYO key friendly** — supports server env vars (`GROQ_API_KEY`, `GEMINI_API_KEY`) or per-session password input in the UI (never saved or logged).

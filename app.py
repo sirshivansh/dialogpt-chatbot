@@ -35,7 +35,7 @@ def build_demo() -> gr.Blocks:
     with gr.Blocks(title="AI Chatbot (Groq & Gemini)") as demo:
         gr.Markdown(
             "# AI Chatbot — Groq & Google Gemini\n"
-            "Fast, multi-turn AI chat powered by **free-tier Llama 3.3 70B (Groq)** or **Gemini 2.0 Flash (Google)**.\n\n"
+            "Fast, multi-turn AI chat powered by **free-tier Groq (`openai/gpt-oss-120b`)** or **Google Gemini (`gemini-2.0-flash`)**.\n\n"
             + _build_env_status()
         )
 
@@ -49,7 +49,7 @@ def build_demo() -> gr.Blocks:
                 model_input = gr.Textbox(
                     value=DEFAULT_MODELS[default_provider],
                     label="Model ID",
-                    info="Defaults: llama-3.3-70b-versatile (Groq) / gemini-2.0-flash (Gemini)",
+                    info="Defaults: openai/gpt-oss-120b (Groq) / gemini-2.0-flash (Gemini)",
                 )
             api_key_input = gr.Textbox(
                 type="password",

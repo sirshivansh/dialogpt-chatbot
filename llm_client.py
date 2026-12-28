@@ -24,7 +24,7 @@ def _load_local_env() -> None:
 _load_local_env()
 
 DEFAULT_MODELS = {
-    "Groq": "llama-3.3-70b-versatile",
+    "Groq": "openai/gpt-oss-120b",
     "Gemini": "gemini-2.0-flash",
 }
 
