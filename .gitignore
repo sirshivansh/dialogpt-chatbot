@@ -1,3 +1,11 @@
 venv/
+.venv/
 .gradio/
+__pycache__/
+*.py[cod]
 *.pem
+
+# Secrets & local environment
+.env
+.env.local
+.env.*.local
