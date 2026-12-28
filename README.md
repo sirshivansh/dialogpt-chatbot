@@ -1,166 +1,51 @@
 ---
-
-# 🧠 Project Notes: ChatGPT-style Chatbot using Hugging Face & Gradio
-
+title: DialoGPT Chatbot
+emoji: "💬"
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: "5.34.2"
+app_file: app.py
+pinned: false
+license: mit
 ---
 
-## 🔰 1. **Project Overview**
+# DialoGPT Chatbot
 
-> A locally hosted, interactive chatbot built using Hugging Face’s **DialoGPT-small**, integrated with **Gradio** for a web-based UI. Runs entirely on a local Linux environment using Python virtual environments.
+Interactive multi-turn conversational chatbot powered by **Hugging Face `microsoft/DialoGPT-small`**, **PyTorch**, and **Gradio**.
 
----
+## Features
+- **Multi-user safe sessions** — conversation token history lives in per-user `gr.State` instead of a shared global variable.
+- **Context-window truncation** — automatically trims older turns (`MAX_CONTEXT_TOKENS=896`) so long chats never hit token limits.
+- **CPU & GPU auto-detection** — runs smoothly on free CPU tiers (like Hugging Face Spaces) or CUDA GPUs when available.
+- **Configurable via environment variables** — override `MODEL_NAME`, `MAX_CONTEXT_TOKENS`, `MAX_NEW_TOKENS`, `PORT`, or `GRADIO_SHARE`.
 
-## 🧱 2. **Tech Stack Used**
-
-|Tool|Role|
-|---|---|
-|**Python 3**|Main programming language|
-|**Hugging Face Transformers**|For loading the pretrained chatbot model|
-|**DialoGPT (small)**|The actual conversational AI model|
-|**PyTorch**|Backend deep learning framework|
-|**Gradio**|To build an easy web UI and deploy it with `share=True`|
-|**Ubuntu 24.04**|Operating system|
-|**Virtual Environment (venv)**|Isolated Python dependencies|
-|**Desktop .desktop launcher**|Added a shortcut to launch the bot easily|
-
----
-
-## 🛠 3. **How It Works (Flow)**
-
-1. User inputs a message.
-2. The message and chat history are tokenized using Hugging Face’s tokenizer.
-3. The model (`DialoGPT-small`) generates a reply.
-4. The output is decoded back into human-readable text.
-5. Gradio displays it in a browser-based chat UI.
-
----
-
-## 📦 4. **Python Packages Used**
-
-```bash
-pip install transformers torch gradio
-```
-
-- `transformers`: For `AutoTokenizer` and `AutoModelForCausalLM`
-- `torch`: DialoGPT runs on PyTorch
-- `gradio`: UI for interacting with the chatbot
-
----
-
-## 📁 5. **Project File Structure**
-
-```
+## Project Structure
+```text
 dialogpt-chatbot/
-├── venv/              # Python virtual environment
-├── ui.py              # Main chatbot code
-└── dialogpt-chatbot.desktop  # (optional) Desktop launcher
+├── app.py            # Gradio web UI (Hugging Face Spaces entry point)
+├── ui.py             # Backward-compatible launcher forwarding to app.py
+├── chatbot.py        # Minimal CLI chatbot loop
+├── requirements.txt  # Cross-platform Python dependencies
+├── LICENSE           # MIT License
+└── README.md
 ```
 
----
-
-## 📄 6. **Core Python Code Concepts**
-
-### 🔹 Loading Model and Tokenizer:
-
-```python
-tokenizer = AutoTokenizer.from_pretrained("microsoft/DialoGPT-small")
-model = AutoModelForCausalLM.from_pretrained("microsoft/DialoGPT-small")
-```
-
-### 🔹 Generating Response:
-
-```python
-chat_history_ids = model.generate(
-    input_ids,
-    max_length=1000,
-    pad_token_id=tokenizer.eos_token_id,
-    do_sample=True,
-    top_p=0.95,
-    top_k=60
-)
-```
-
-### 🔹 Decoding:
-
-```python
-reply = tokenizer.decode(chat_history_ids[:, input_ids.shape[-1]:][0], skip_special_tokens=True)
-```
-
----
-
-## 🌐 7. **Gradio UI Integration**
-
-Gradio's `ChatInterface` lets you create a ready-to-use chatbot interface.
-
-```python
-gr.ChatInterface(fn=respond, title="DialoGPT Chatbot").launch(share=True)
-```
-
-- `share=True`: generates a public Gradio link (e.g. `https://xxxx.gradio.live`)
-- You can share this with others on the same network or internet
-
----
-
-## 📌 8. **Key Things to Know for Explanation**
-
-|Concept|Explanation|
-|---|---|
-|DialoGPT|Fine-tuned version of GPT-2 trained on dialogue-style datasets (like Reddit conversations)|
-|Tokenizer|Converts text to tokens (integers) for the model to process|
-|Model Inference|The model uses tokenized input to generate relevant response tokens|
-|Gradio `ChatInterface`|Accepts user input and response, maintaining history|
-|Stateless Chat|Chat memory resets every time the app restarts|
-|`venv`|Ensures project-specific Python dependencies don't conflict with global ones|
-
----
-
-## 💬 9. Sample Interview Lines
-
-> 🔹 “I built a fully local chatbot using Hugging Face’s DialoGPT and Gradio for a UI.”  
-> 🔹 “I used Gradio’s `ChatInterface` to maintain chat flow and PyTorch-based DialoGPT-small for generating responses.”  
-> 🔹 “I configured a virtual environment and added a desktop launcher to make the chatbot one-click runnable.”  
-> 🔹 “The model runs fully offline after the initial download and doesn't require external APIs like OpenAI.”
-
----
-
-## 📈 10. Possible Extensions (Ideas)
-
-|Idea|Benefit|
-|---|---|
-|Upgrade to `DialoGPT-medium`|Better replies (needs more RAM)|
-|Add chat history saving|Store full sessions as `.txt`|
-|Integrate speech input|Make it voice-enabled|
-|Use `TinyLLaMA` or `Phi-3-mini`|Smarter, newer local models|
-|Deploy on Hugging Face Spaces|Make it cloud-accessible|
-
----
-
-## 📋 11. Important Commands Summary
-
-### 🔹 Activate venv:
-
+## Run Locally
 ```bash
-source venv/bin/activate
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
 ```
+Open `http://localhost:7860` in your browser. For the terminal version, run `python chatbot.py`.
 
-### 🔹 Run chatbot:
+## Deploy to Hugging Face Spaces (Free, 2 Minutes)
+1. Go to [huggingface.co/new-space](https://huggingface.co/new-space).
+2. Choose **Gradio** SDK and **CPU basic (free)**.
+3. Push this repository (or upload `app.py`, `requirements.txt`, and `README.md`).
+4. Hugging Face reads the YAML header above and launches `app.py` automatically.
 
-```bash
-python3 ui.py
-```
-
-### 🔹 Deactivate venv:
-
-```bash
-deactivate
-```
-
-### 🔹 Create Desktop Shortcut:
-
-```bash
-nano ~/.local/share/applications/dialogpt-chatbot.desktop
-chmod +x ~/.local/share/applications/dialogpt-chatbot.desktop
-```
-
----
-
+## License
+MIT — see [LICENSE](./LICENSE).
