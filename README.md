@@ -1,6 +1,9 @@
 # AI Chatbot — Groq & Google Gemini
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://ai-chatbot-groq-gemini.onrender.com)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sirshivansh/dialogpt-chatbot/blob/main/dialogpt_chatbot_colab.ipynb)
+
+**Live Demo:** [https://ai-chatbot-groq-gemini.onrender.com](https://ai-chatbot-groq-gemini.onrender.com) *(free tier may take ~30s to wake on cold start)*
 
 A fast, lightweight multi-turn AI chatbot powered by **free-tier Groq (`openai/gpt-oss-120b`)** or **Google Gemini (`gemini-2.0-flash`)** APIs with a clean **Gradio** web UI.
 
