@@ -1,4 +1,5 @@
 import os
+import sys
 import gradio as gr
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -8,6 +9,11 @@ MAX_CONTEXT_TOKENS = int(os.getenv("MAX_CONTEXT_TOKENS", "896"))
 MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "128"))
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def is_colab() -> bool:
+    return "COLAB_RELEASE_TAG" in os.environ or "google.colab" in sys.modules
+
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 if tokenizer.pad_token_id is None:
@@ -63,7 +69,7 @@ def build_demo() -> gr.Blocks:
 
         gr.Markdown(
             "# DialoGPT Chatbot\n"
-            f"Interactive multi-turn chatbot powered by **`{MODEL_NAME}`** and **Gradio**.\n\n"
+            f"Interactive multi-turn chatbot powered by **`{MODEL_NAME}`** and **Gradio** (`{DEVICE.type.upper()}`).\n\n"
             "_Note: DialoGPT-small is a lightweight conversational model — replies are for demo and learning purposes._"
         )
 
@@ -106,10 +112,26 @@ def build_demo() -> gr.Blocks:
 
 demo = build_demo()
 
-if __name__ == "__main__":
-    share = os.getenv("GRADIO_SHARE", "false").lower() in ("1", "true", "yes")
-    demo.launch(
+
+def launch_demo(share: bool | None = None, debug: bool | None = None):
+    in_colab = is_colab()
+    if share is None:
+        env_share = os.getenv("GRADIO_SHARE")
+        if env_share is not None:
+            share = env_share.lower() in ("1", "true", "yes")
+        else:
+            # Automatically expose a public *.gradio.live URL when running in Google Colab.
+            share = in_colab
+    if debug is None:
+        debug = in_colab
+
+    demo.queue().launch(
         server_name=os.getenv("GRADIO_SERVER_NAME", "0.0.0.0"),
         server_port=int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860"))),
         share=share,
+        debug=debug,
     )
+
+
+if __name__ == "__main__":
+    launch_demo()
