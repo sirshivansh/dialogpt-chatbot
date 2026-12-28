@@ -1,81 +1,83 @@
 import os
 import sys
 import gradio as gr
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from llm_client import DEFAULT_MODELS, chat_completion, get_default_provider
 
-MODEL_NAME = os.getenv("MODEL_NAME", "microsoft/DialoGPT-small")
-MAX_CONTEXT_TOKENS = int(os.getenv("MAX_CONTEXT_TOKENS", "896"))
-MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "128"))
-
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+SYSTEM_PRESETS = {
+    "General Assistant": "You are a helpful, clear, and accurate AI assistant.",
+    "Coding Tutor": "You are a patient senior software engineer. Explain concepts clearly with minimal, runnable examples.",
+    "Concise Explainer": "Give crisp, structured, direct answers. Use short bullet points when helpful.",
+}
 
 
 def is_colab() -> bool:
     return "COLAB_RELEASE_TAG" in os.environ or "google.colab" in sys.modules
 
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-if tokenizer.pad_token_id is None:
-    tokenizer.pad_token = tokenizer.eos_token
-
-model = AutoModelForCausalLM.from_pretrained(MODEL_NAME).to(DEVICE)
-model.eval()
-
-
-def generate_reply(message: str, _history: list, history_ids: torch.Tensor | None):
-    """Generate a reply using per-session token history (safe for multi-user demos)."""
-    text = (message or "").strip()
-    if not text:
-        return "", history_ids
-
-    new_input_ids = tokenizer.encode(
-        text + tokenizer.eos_token,
-        return_tensors="pt",
-    ).to(DEVICE)
-
-    if history_ids is not None:
-        bot_input_ids = torch.cat([history_ids.to(DEVICE), new_input_ids], dim=-1)
-    else:
-        bot_input_ids = new_input_ids
-
-    # Truncate older turns so long conversations never exceed the model context limit.
-    if bot_input_ids.shape[-1] > MAX_CONTEXT_TOKENS:
-        bot_input_ids = bot_input_ids[:, -MAX_CONTEXT_TOKENS:]
-
-    with torch.no_grad():
-        output_ids = model.generate(
-            bot_input_ids,
-            max_new_tokens=MAX_NEW_TOKENS,
-            pad_token_id=tokenizer.eos_token_id,
-            do_sample=True,
-            top_k=50,
-            top_p=0.95,
-            temperature=0.7,
-        )
-
-    reply_ids = output_ids[:, bot_input_ids.shape[-1] :]
-    reply = tokenizer.decode(reply_ids[0], skip_special_tokens=True).strip()
-    if not reply:
-        reply = "I didn't quite catch that — could you rephrase?"
-
-    # Store detached CPU tensor in per-user Gradio state.
-    return reply, output_ids.detach().cpu()
+def _build_env_status() -> str:
+    found = []
+    if os.getenv("GROQ_API_KEY"):
+        found.append("Groq")
+    if os.getenv("GEMINI_API_KEY"):
+        found.append("Gemini")
+    if found:
+        return f"Server API key configured for: **{', '.join(found)}**."
+    return (
+        "No server API key detected — open **API Settings** below to paste a free "
+        "[Groq](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey) key "
+        "(kept only in your browser session)."
+    )
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(title="DialoGPT Chatbot") as demo:
-        state = gr.State(value=None)
+    default_provider = get_default_provider()
 
+    with gr.Blocks(title="AI Chatbot (Groq & Gemini)") as demo:
         gr.Markdown(
-            "# DialoGPT Chatbot\n"
-            f"Interactive multi-turn chatbot powered by **`{MODEL_NAME}`** and **Gradio** (`{DEVICE.type.upper()}`).\n\n"
-            "_Note: DialoGPT-small is a lightweight conversational model — replies are for demo and learning purposes._"
+            "# AI Chatbot — Groq & Google Gemini\n"
+            "Fast, multi-turn AI chat powered by **free-tier Llama 3.3 70B (Groq)** or **Gemini 2.0 Flash (Google)**.\n\n"
+            + _build_env_status()
         )
 
-        chatbot = gr.Chatbot(height=420, label="Conversation")
+        with gr.Accordion("API Settings & Prompt", open=False):
+            with gr.Row():
+                provider = gr.Radio(
+                    choices=["Groq", "Gemini"],
+                    value=default_provider,
+                    label="Provider",
+                )
+                model_input = gr.Textbox(
+                    value=DEFAULT_MODELS[default_provider],
+                    label="Model ID",
+                    info="Defaults: llama-3.3-70b-versatile (Groq) / gemini-2.0-flash (Gemini)",
+                )
+            api_key_input = gr.Textbox(
+                type="password",
+                placeholder="Optional if GROQ_API_KEY / GEMINI_API_KEY env var is set",
+                label="API Key (per-session only, never saved)",
+            )
+            with gr.Row():
+                preset = gr.Dropdown(
+                    choices=list(SYSTEM_PRESETS.keys()),
+                    value="General Assistant",
+                    label="Assistant Mode",
+                )
+                temperature = gr.Slider(
+                    minimum=0.0,
+                    maximum=1.2,
+                    value=0.7,
+                    step=0.1,
+                    label="Temperature",
+                )
+            system_prompt = gr.Textbox(
+                value=SYSTEM_PRESETS["General Assistant"],
+                label="System Prompt",
+                lines=2,
+            )
+
+        chatbot = gr.Chatbot(type="messages", height=440, label="Conversation")
         msg = gr.Textbox(
-            placeholder="Type a message and press Enter...",
+            placeholder="Ask anything and press Enter...",
             show_label=False,
             container=False,
         )
@@ -85,27 +87,67 @@ def build_demo() -> gr.Blocks:
 
         gr.Examples(
             examples=[
-                "Hey! How is your day going?",
-                "What's a fun movie to watch tonight?",
-                "Tell me a quick joke.",
+                "Explain REST vs GraphQL in 5 concise bullet points.",
+                "Write a Python function to check if a string is a palindrome.",
+                "Give me 3 strong resume bullet points for a full-stack project.",
             ],
             inputs=msg,
         )
 
-        def on_submit(user_message, chat_history, history_ids):
-            chat_history = list(chat_history or [])
-            if not (user_message or "").strip():
-                return "", chat_history, history_ids
-            reply, new_state = generate_reply(user_message, chat_history, history_ids)
-            chat_history.append((user_message, reply))
-            return "", chat_history, new_state
+        def on_provider_change(selected: str):
+            return DEFAULT_MODELS.get(selected, "")
+
+        def on_preset_change(selected: str):
+            return SYSTEM_PRESETS.get(selected, SYSTEM_PRESETS["General Assistant"])
+
+        def on_submit(
+            user_message: str,
+            history: list[dict],
+            selected_provider: str,
+            user_api_key: str,
+            selected_model: str,
+            sys_prompt: str,
+            temp: float,
+        ):
+            history = list(history or [])
+            text = (user_message or "").strip()
+            if not text:
+                return "", history
+
+            history.append({"role": "user", "content": text})
+            try:
+                reply = chat_completion(
+                    messages=history,
+                    provider=selected_provider,
+                    api_key=user_api_key,
+                    model=selected_model,
+                    system_prompt=sys_prompt,
+                    temperature=temp,
+                )
+            except Exception as exc:
+                history.pop()
+                reply = f"**Error:** {exc}"
+                return "", history + [{"role": "assistant", "content": reply}]
+
+            history.append({"role": "assistant", "content": reply})
+            return "", history
 
         def on_clear():
-            return "", [], None
+            return "", []
 
-        msg.submit(on_submit, [msg, chatbot, state], [msg, chatbot, state])
-        send_btn.click(on_submit, [msg, chatbot, state], [msg, chatbot, state])
-        clear_btn.click(on_clear, None, [msg, chatbot, state])
+        provider.change(on_provider_change, [provider], [model_input])
+        preset.change(on_preset_change, [preset], [system_prompt])
+        msg.submit(
+            on_submit,
+            [msg, chatbot, provider, api_key_input, model_input, system_prompt, temperature],
+            [msg, chatbot],
+        )
+        send_btn.click(
+            on_submit,
+            [msg, chatbot, provider, api_key_input, model_input, system_prompt, temperature],
+            [msg, chatbot],
+        )
+        clear_btn.click(on_clear, None, [msg, chatbot])
 
     return demo
 
@@ -120,7 +162,6 @@ def launch_demo(share: bool | None = None, debug: bool | None = None):
         if env_share is not None:
             share = env_share.lower() in ("1", "true", "yes")
         else:
-            # Automatically expose a public *.gradio.live URL when running in Google Colab.
             share = in_colab
     if debug is None:
         debug = in_colab
